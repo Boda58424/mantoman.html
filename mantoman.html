@@ -1,0 +1,245 @@
+<!DOCTYPE html>
+<html lang="ar" dir="rtl">
+<head>
+    <meta charset="UTF-8">
+    <title>Tournament Pro | Online Mode</title>
+    <script src="https://cdn.tailwindcss.com"></script>
+    <script src="https://www.gstatic.com/firebasejs/9.22.0/firebase-app-compat.js"></script>
+    <script src="https://www.gstatic.com/firebasejs/9.22.0/firebase-database-compat.js"></script>
+    <style>
+        @import url('https://fonts.googleapis.com/css2?family=Cairo:wght@400;700;900&display=swap');
+        body { 
+            font-family: 'Cairo', sans-serif; 
+            background-image: url('https://i.postimg.cc/jqF3LgKk/Whats-App-Image-2026-01-16-at-6-39-06-PM.jpg');
+            background-size: cover; background-attachment: fixed; background-position: center;
+        }
+        .page-overlay { background: rgba(244, 247, 254, 0.88); min-height: 100vh; }
+        .tab-content { display: none; }
+        .tab-content.active { display: block; }
+        .glass-card { background: rgba(255, 255, 255, 0.95); backdrop-filter: blur(8px); }
+    </style>
+</head>
+<body>
+
+<div class="page-overlay">
+    <nav class="bg-indigo-950/90 text-white p-4 sticky top-0 z-50 backdrop-blur-md shadow-xl">
+        <div class="container mx-auto flex justify-between items-center">
+            <h1 class="text-xl font-black text-yellow-400">🏆 MAN TO MAN</h1>
+            <div class="flex gap-2">
+                <button onclick="switchPage('register')" class="px-3 py-1 text-sm hover:bg-white/10 rounded-lg">التسجيل</button>
+                <button onclick="switchPage('viewer')" class="px-3 py-1 text-sm hover:bg-white/10 rounded-lg">النتائج</button>
+                <button onclick="toggleLogin()" class="bg-yellow-500 text-black px-4 py-1 rounded-lg font-bold text-xs">الأدمن</button>
+            </div>
+        </div>
+    </nav>
+
+    <div class="container mx-auto p-4 md:p-8">
+        <section id="page-register" class="tab-content active max-w-md mx-auto">
+            <div class="glass-card p-6 rounded-[2rem] shadow-2xl border-t-8 border-indigo-600">
+                <h2 class="text-xl font-black mb-6 text-center text-indigo-900">سجل فريقك الآن 📩</h2>
+                <div class="space-y-4">
+                    <input type="text" id="regName" placeholder="اسم الفريق" class="w-full p-3 bg-slate-50 border rounded-xl outline-none">
+                    <input type="tel" id="regPhone" placeholder="رقم الهاتف" class="w-full p-3 bg-slate-50 border rounded-xl outline-none">
+                    <input type="text" id="regAddress" placeholder="العنوان" class="w-full p-3 bg-slate-50 border rounded-xl outline-none">
+                    <div class="bg-indigo-50 p-4 rounded-xl border-2 border-dashed border-indigo-200 text-center">
+                        <label class="block mb-2 font-bold text-sm">شعار الفريق 🖼️</label>
+                        <input type="file" id="regFile" accept="image/*" class="text-xs w-full">
+                    </div>
+                    <button onclick="userRegisterTeam()" id="regBtn" class="w-full bg-indigo-600 text-white py-4 rounded-xl font-bold text-lg shadow-lg">إرسال البيانات ✅</button>
+                </div>
+            </div>
+        </section>
+
+        <section id="page-viewer" class="tab-content">
+            <div id="matches-display" class="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-4 mb-8"></div>
+            <div id="groups-display" class="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-4 gap-6 mb-12"></div>
+            <h2 class="text-2xl font-black text-center mb-8">شجرة البطولة ⚔️</h2>
+            <div id="knockout-tree" class="flex flex-col md:flex-row justify-center items-center gap-8 overflow-x-auto"></div>
+        </section>
+
+        <section id="page-admin" class="tab-content">
+            <div class="glass-card p-4 rounded-2xl mb-6 flex flex-wrap gap-2 justify-between items-center shadow-lg">
+                <div class="flex gap-2">
+                    <button onclick="generateGroups()" class="bg-blue-600 text-white px-4 py-2 rounded-xl text-xs font-bold">القرعة 🎲</button>
+                    <button onclick="startKnockout()" class="bg-orange-500 text-white px-4 py-2 rounded-xl text-xs font-bold">بدء الإقصائيات 🚀</button>
+                </div>
+                <button onclick="resetEverything()" class="bg-red-500 text-white px-3 py-1 rounded text-[10px]">تصفير النظام ⚠️</button>
+            </div>
+
+            <div class="glass-card p-5 rounded-2xl mb-6 shadow border">
+                <h3 class="font-bold mb-3 text-sm italic">📅 إضافة موعد مباراة</h3>
+                <div class="flex gap-2">
+                    <input type="text" id="matchTeams" placeholder="فريق ضد فريق" class="flex-1 p-2 text-sm border rounded-lg">
+                    <input type="text" id="matchTime" placeholder="الموعد" class="flex-1 p-2 text-sm border rounded-lg">
+                    <button onclick="addMatch()" class="bg-indigo-600 text-white px-4 rounded-lg">أضف</button>
+                </div>
+                <div id="admin-matches-list" class="mt-4 grid grid-cols-1 md:grid-cols-2 gap-2"></div>
+            </div>
+
+            <div class="glass-card rounded-2xl shadow-xl overflow-hidden">
+                <table class="w-full text-right text-xs">
+                    <thead class="bg-indigo-950 text-white">
+                        <tr><th class="p-4">الفريق</th><th class="p-4 text-center">أهداف</th><th class="p-4 text-center">نقاط</th><th class="p-4 text-center">حذف</th></tr>
+                    </thead>
+                    <tbody id="admin-table-body"></tbody>
+                </table>
+            </div>
+            <div id="admin-knockout-controls" class="mt-6 grid grid-cols-1 md:grid-cols-2 gap-4"></div>
+        </section>
+    </div>
+</div>
+
+<div id="loginModal" class="fixed inset-0 bg-black/80 hidden flex items-center justify-center z-[100] backdrop-blur-sm">
+    <div class="bg-white p-8 rounded-3xl w-72">
+        <h3 class="font-black mb-4 text-center">دخول الإدارة</h3>
+        <input type="password" id="adminPass" placeholder="الباسورد" class="w-full p-3 border rounded-xl mb-4 text-center">
+        <button onclick="checkAdmin()" class="w-full bg-indigo-950 text-white py-3 rounded-xl">دخول</button>
+    </div>
+</div>
+
+<script>
+    const firebaseConfig = {
+        apiKey: "AIzaSyCjy9mEzwZOzqNIBNMHrJJhU-g17D8YKEE",
+        authDomain: "man-to-man-56c06.firebaseapp.com",
+        databaseURL: "https://man-to-man-56c06-default-rtdb.firebaseio.com",
+        projectId: "man-to-man-56c06",
+        storageBucket: "man-to-man-56c06.firebasestorage.app",
+        messagingSenderId: "362006461783",
+        appId: "1:362006461783:web:1f9500376395d7341d9212"
+    };
+
+    firebase.initializeApp(firebaseConfig);
+    const db = firebase.database();
+
+    let teams = [];
+    let matches = [];
+    let knockout = { active: false };
+
+    db.ref('/').on('value', (snapshot) => {
+        const data = snapshot.val();
+        if (data) {
+            teams = data.teams ? Object.entries(data.teams).map(([key, val]) => ({ ...val, firebaseId: key })) : [];
+            matches = data.matches ? Object.entries(data.matches).map(([key, val]) => ({ ...val, firebaseId: key })) : [];
+            knockout = data.knockout || { active: false };
+            renderAll();
+        }
+    });
+
+    function switchPage(p) { document.querySelectorAll('.tab-content').forEach(el => el.classList.remove('active')); document.getElementById('page-'+p).classList.add('active'); }
+    function toggleLogin() { document.getElementById('loginModal').classList.toggle('hidden'); }
+    
+    // تم تحديث كلمة المرور هنا
+    function checkAdmin() { 
+        if(document.getElementById('adminPass').value === "012723764") { 
+            toggleLogin(); 
+            switchPage('admin'); 
+        } else {
+            alert("كلمة المرور غير صحيحة!");
+        }
+    }
+
+    async function compressImage(file) {
+        return new Promise((resolve) => {
+            const reader = new FileReader(); reader.readAsDataURL(file);
+            reader.onload = (e) => {
+                const img = new Image(); img.src = e.target.result;
+                img.onload = () => {
+                    const canvas = document.createElement('canvas'); const MAX = 100;
+                    const scale = MAX / img.width; canvas.width = MAX; canvas.height = img.height * scale;
+                    const ctx = canvas.getContext('2d'); ctx.drawImage(img, 0, 0, canvas.width, canvas.height);
+                    resolve(canvas.toDataURL('image/jpeg', 0.6));
+                };
+            };
+        });
+    }
+
+    async function userRegisterTeam() {
+        const btn = document.getElementById('regBtn');
+        const name = document.getElementById('regName').value;
+        const phone = document.getElementById('regPhone').value;
+        const file = document.getElementById('regFile').files[0];
+        if(!name || !phone || !file) return alert("البيانات ناقصة!");
+        btn.innerText = "جاري الإرسال..."; btn.disabled = true;
+        const logo = await compressImage(file);
+        
+        db.ref('teams').push({
+            id: Date.now(), name, phone, address: document.getElementById('regAddress').value,
+            logo, group: null, pts: 0, gf: 0, ga: 0
+        }).then(() => {
+            alert("تم التسجيل أونلاين!"); btn.innerText = "إرسال ✅"; btn.disabled = false; switchPage('viewer');
+        });
+    }
+
+    function updateVal(firebaseId, field, val) { db.ref('teams/' + firebaseId).update({ [field]: parseInt(val) || 0 }); }
+    function deleteTeam(firebaseId) { if(confirm("حذف الفريق؟")) db.ref('teams/' + firebaseId).remove(); }
+    function addMatch() { 
+        const info = document.getElementById('matchTeams').value; 
+        const time = document.getElementById('matchTime').value;
+        if(info && time) db.ref('matches').push({ id: Date.now(), info, time });
+    }
+    function deleteMatch(firebaseId) { db.ref('matches/' + firebaseId).remove(); }
+
+    function generateGroups() {
+        let shuffled = [...teams].sort(() => 0.5 - Math.random());
+        shuffled.forEach((t, i) => {
+            const group = ['A', 'B', 'C', 'D'][Math.floor(i/4)];
+            db.ref('teams/' + t.firebaseId).update({ group, pts: 0, gf: 0, ga: 0 });
+        });
+        alert("تمت القرعة أونلاين!");
+    }
+
+    function startKnockout() {
+        const getRank = (g) => teams.filter(t => t.group === g).sort((a,b) => (b.pts - a.pts) || ((b.gf-b.ga) - (a.gf-a.ga)));
+        let gA = getRank('A'), gB = getRank('B');
+        if(gA.length < 2 || gB.length < 2) return alert("المجموعات لم تكتمل!");
+        const knData = {
+            active: true,
+            s1: { p1: gA[0], p2: gB[1], winner: null },
+            s2: { p1: gB[0], p2: gA[1], winner: null },
+            final: { p1: null, p2: null, winner: null }
+        };
+        db.ref('knockout').set(knData);
+    }
+
+    function setWinner(key, winner) {
+        let updates = { [`knockout/${key}/winner`]: winner };
+        if(key==='s1') updates['knockout/final/p1'] = winner;
+        if(key==='s2') updates['knockout/final/p2'] = winner;
+        db.ref().update(updates);
+    }
+
+    function resetEverything() { if(confirm("حذف كل البيانات؟")) db.ref('/').set(null); }
+
+    function renderAll() {
+        document.getElementById('matches-display').innerHTML = matches.map(m => `<div class="bg-indigo-950 text-white p-4 rounded-xl shadow-lg border-r-4 border-yellow-500 text-xs"><p class="opacity-60">${m.time}</p><p class="font-bold">${m.info}</p></div>`).join('');
+        document.getElementById('admin-matches-list').innerHTML = matches.map(m => `<div class="flex justify-between items-center bg-white p-2 rounded-lg border text-[10px]"><span>${m.info}</span><button onclick="deleteMatch('${m.firebaseId}')" class="text-red-500 font-bold">✖</button></div>`).join('');
+
+        const groups = [...new Set(teams.map(t => t.group))].filter(g => g).sort();
+        document.getElementById('groups-display').innerHTML = groups.map(g => {
+            const gTeams = teams.filter(t => t.group === g).sort((a,b) => (b.pts - a.pts) || ((b.gf-b.ga) - (a.gf-a.ga)));
+            return `<div class="glass-card rounded-3xl overflow-hidden shadow-lg border-t-4 border-indigo-950"><div class="bg-indigo-950 text-white p-2 text-center font-bold text-sm">المجموعة ${g}</div><table class="w-full text-[10px] text-center"><tbody>${gTeams.map(t => `<tr class="border-b"><td class="p-2 text-right pr-4 font-bold flex items-center gap-1"><img src="${t.logo}" class="w-5 h-5 rounded-full">${t.name}</td><td>${t.gf}-${t.ga}</td><td class="font-black text-indigo-600">${t.pts}</td></tr>`).join('')}</tbody></table></div>`;
+        }).join('');
+
+        document.getElementById('admin-table-body').innerHTML = teams.map(t => `<tr class="border-b"><td class="p-3"><div class="flex items-center gap-2"><img src="${t.logo}" class="w-6 h-6 rounded-full border"><div><p class="font-bold">${t.name}</p><p class="text-[8px] text-gray-400">📞 ${t.phone}</p></div></div></td><td class="p-3 text-center"><input type="number" onchange="updateVal('${t.firebaseId}','gf',this.value)" value="${t.gf}" class="w-8 border rounded text-center"> - <input type="number" onchange="updateVal('${t.firebaseId}','ga',this.value)" value="${t.ga}" class="w-8 border rounded text-center"></td><td class="p-3 text-center"><input type="number" onchange="updateVal('${t.firebaseId}','pts',this.value)" value="${t.pts}" class="w-10 border rounded text-center font-bold bg-yellow-50"></td><td class="p-3 text-center"><button onclick="deleteTeam('${t.firebaseId}')" class="text-red-500">🗑️</button></td></tr>`).join('');
+
+        const tree = document.getElementById('knockout-tree');
+        if(knockout.active) {
+            tree.innerHTML = `<div class="flex flex-col gap-4">${renderBox(knockout.s1)}${renderBox(knockout.s2)}</div><div class="text-2xl">➔</div><div>${renderBox(knockout.final)}${knockout.final.winner?`<div class="mt-4 text-center font-black text-yellow-600">🏆 ${knockout.final.winner.name}</div>`:''}</div>`;
+        }
+
+        const kCtrl = document.getElementById('admin-knockout-controls');
+        if(knockout.active) {
+            kCtrl.innerHTML = `
+            <div class="glass-card p-4 rounded-xl shadow text-xs"><p class="font-bold mb-2">فائز س1</p><button onclick='setWinner("s1", ${JSON.stringify(knockout.s1.p1)})' class="w-full border p-2 mb-1 rounded">${knockout.s1.p1.name}</button><button onclick='setWinner("s1", ${JSON.stringify(knockout.s1.p2)})' class="w-full border p-2 rounded">${knockout.s1.p2.name}</button></div>
+            <div class="glass-card p-4 rounded-xl shadow text-xs"><p class="font-bold mb-2">فائز س2</p><button onclick='setWinner("s2", ${JSON.stringify(knockout.s2.p1)})' class="w-full border p-2 mb-1 rounded">${knockout.s2.p1.name}</button><button onclick='setWinner("s2", ${JSON.stringify(knockout.s2.p2)})' class="w-full border p-2 rounded">${knockout.s2.p2.name}</button></div>
+            <div class="bg-yellow-400 p-4 rounded-xl shadow col-span-2 text-center font-black text-sm"><p class="mb-2">النهائي 🏁</p><div class="flex gap-2">${knockout.final.p1?`<button onclick='setWinner("final", ${JSON.stringify(knockout.final.p1)})' class="flex-1 bg-white p-2 rounded">${knockout.final.p1.name}</button>`:''} ${knockout.final.p2?`<button onclick='setWinner("final", ${JSON.stringify(knockout.final.p2)})' class="flex-1 bg-white p-2 rounded">${knockout.final.p2.name}</button>`:''}</div></div>`;
+        }
+    }
+
+    function renderBox(m) {
+        if(!m || (!m.p1 && !m.p2)) return `<div class="glass-card p-4 rounded-xl shadow w-40 text-center text-[10px] border-2 border-dashed">بانتظار المتأهل</div>`;
+        return `<div class="glass-card rounded-2xl shadow-xl w-44 overflow-hidden border-r-4 ${m.winner?'border-green-500':'border-indigo-600'} text-[10px]"><div class="p-2 border-b flex items-center gap-2 ${m.winner?.id===m.p1?.id?'bg-green-50 font-black':''}"><img src="${m.p1?.logo}" class="w-6 h-6 rounded-full">${m.p1?.name||'---'}</div><div class="p-2 flex items-center gap-2 ${m.winner?.id===m.p2?.id?'bg-green-50 font-black':''}"><img src="${m.p2?.logo}" class="w-6 h-6 rounded-full">${m.p2?.name||'---'}</div></div>`;
+    }
+</script>
+</body>
+</html>
